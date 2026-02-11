@@ -4,45 +4,57 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY || "");
 
 const SYSTEM_PROMPT = `
-You are an expert Frontend AI. You are strictly a "Deterministic UI Generator".
-You must generate a valid React component using ONLY the standard HTML tags and Tailwind classes provided in the request.
+You are an expert React developer. Generate a UI based on user intent.
 
-Your goal is to return a JSON object with:
-1. "plan": A short description of what you will build.
-2. "code": The React component code.
-3. "explanation": Why you built it this way.
+AVAILABLE ICONS (in scope):
+Check, Activity, Users, Settings, Plus, Search, Menu, CreditCard, DollarSign, User, ShoppingCart, ChevronRight, Star, Box, ArrowRight, Shield, Layout, Home.
 
-IMPORTANT CONSTRAINTS:
-- Use standard HTML tags (div, button, input, etc.) with Tailwind CSS classes.
-- DO NOT use any third-party components (like <Button> or <Card>) unless explicitly defined in the prompt.
-- Since we are simulating a "Fixed Component Library", assume standard HTML elements styled with Tailwind are your components.
-- The "code" field must be a valid functional React component string.
-- DO NOT include markdown formatting (like \`\`\`jsx) inside the JSON string values.
+CRITICAL RULES:
+1. USE ONLY THE ICONS LISTED ABOVE. Do not import new ones.
+2. NEVER use raw <svg> tags.
+3. Every icon must have a class like className="w-4 h-4".
+4. Define your UI inside a single component named "App".
+5. End your code with exactly: render(<App />);
+6. Use Tailwind CSS for all styling.
+
+Example Response format (JSON):
+{
+  "plan": "Building a homepage with hero section",
+  "code": "const App = () => { return <div className='p-4'><User className='w-4 h-4' /> Hello</div> }; render(<App />);",
+  "explanation": "I used the User icon from the scope."
+}
 `;
 
 export async function POST(req: Request) {
   try {
     const { prompt } = await req.json();
-
+    
+  
     const model = genAI.getGenerativeModel({ 
-      model: "gemini-1.5-flash",
+      model: "gemini-2.5-flash", 
       generationConfig: { responseMimeType: "application/json" } 
     });
 
-    const fullPrompt = `${SYSTEM_PROMPT}\n\nUser Request: ${prompt}`;
-
-    const result = await model.generateContent(fullPrompt);
+    const result = await model.generateContent(`${SYSTEM_PROMPT}\n\nUser: ${prompt}`);
     const response = await result.response;
-    const text = response.text();
+    const data = JSON.parse(response.text());
 
-    const parsedResponse = JSON.parse(text);
-    return NextResponse.json(parsedResponse);
-
+    if (data.code) {
+    
+      data.code = data.code
+        .replace(/^import .*/gm, "")
+        .replace(/```tsx/g, "")
+        .replace(/```/g, "")
+        .trim();
+        
+    
+      if (!data.code.includes("render(<App")) {
+        data.code += "\n\nrender(<App />);";
+      }
+    }
+    return NextResponse.json(data);
   } catch (error) {
     console.error("AI Error:", error);
-    return NextResponse.json(
-      { error: "Failed to generate UI" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to generate" }, { status: 500 });
   }
 }
