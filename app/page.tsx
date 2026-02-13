@@ -13,12 +13,11 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   
-  // History State
   const [history, setHistory] = useState<string[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [activeTab, setActiveTab] = useState<"preview" | "code">("preview");
 
-
+  // Initial Placeholder
   const [generatedUI, setGeneratedUI] = useState<string>(`
 const App = () => (
   <div className="flex flex-col items-center justify-center h-full min-h-[400px] text-slate-400 border-2 border-dashed rounded-xl bg-slate-50/50">
@@ -41,13 +40,21 @@ render(<App />);
     setMessages(prev => [...prev, newMessage]);
     setLoading(true);
     const currentPrompt = prompt;
+    
+    // CAPTURE CURRENT CODE FOR ITERATION
+    // If we have history, use the current visible code as the "Previous Code"
+    const currentCode = generatedUI; 
+    
     setPrompt("");
 
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: currentPrompt }),
+        body: JSON.stringify({ 
+          prompt: currentPrompt,
+          previousCode: currentCode // <--- THIS IS THE FIX
+        }),
       });
 
       const data = await response.json();
@@ -55,7 +62,6 @@ render(<App />);
       if (data.code) {
         setGeneratedUI(data.code);
         
-        // Save to History
         const newHistory = [...history.slice(0, currentIndex + 1), data.code];
         setHistory(newHistory);
         setCurrentIndex(newHistory.length - 1);
@@ -113,7 +119,7 @@ render(<App />);
         </div>
       </div>
 
-    
+      {/* RIGHT PANEL */}
       <div className="flex-1 p-6 h-full flex flex-col gap-4">
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 h-full overflow-hidden flex flex-col">
             <div className="bg-white border-b px-6 py-3 flex justify-between items-center">
