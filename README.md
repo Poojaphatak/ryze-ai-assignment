@@ -2,8 +2,8 @@
 
 A **UI Generator** powered by Google's **Gemini 2.5 Flash**. This agent transforms natural language prompts into production-ready React + Tailwind CSS components with intelligent, incremental iteration capabilities.
 
-![Project Screenshot](./public/screenshot.png) *(Note: Add a screenshot here later!)*
-
+![Project Screenshot](./public/screenshot1.png) 
+![Project Screenshot](./public/screenshot2.png) 
 ## Features
 
 ###  Intelligent "Agentic" Workflow
